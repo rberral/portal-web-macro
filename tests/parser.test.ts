@@ -107,3 +107,70 @@ test("el HTML del informe se conserva como texto, no se interpreta", () => {
   const i = parsearInforme(ejemplo.replace("Short (venta en rebote)", "<img src=x onerror=alert(1)>"));
   assert.equal(i.resumen[0]?.valor, "<img src=x onerror=alert(1)>");
 });
+
+const sigueVigente = readFileSync(new URL("./fixtures/actualizacion-sigue-vigente.md", import.meta.url), "utf8");
+const cambia = readFileSync(new URL("./fixtures/actualizacion-cambia.md", import.meta.url), "utf8");
+
+test("reconoce una actualización que sigue vigente", () => {
+  const i = parsearInforme(sigueVigente);
+  assert.equal(i.tipo, "actualizacion");
+  assert.equal(i.id, "2026-W51-ACT1");
+  assert.equal(i.semanaId, "2026-W51");
+  assert.equal(i.generado, "2026-12-13 22:15");
+  assert.equal(i.estado?.direccion, "Short");
+  assert.equal(i.registro.length, 5);
+  assert.equal(i.completo, true);
+  assert.equal(i.vigencia?.valor, "Sigue vigente");
+  assert.equal(i.vigencia?.motivo.length, 1);
+  // Párrafo + 3 viñetas
+  assert.equal(i.queHaPasado.length, 4);
+  assert.equal(i.queHaPasado[0]?.lista, false);
+  assert.equal(i.queHaPasado[1]?.lista, true);
+  assert.equal(i.contextoCambios.length, 2);
+  assert.equal(i.proximoEvento[0]?.texto.startsWith("Jue 17/12"), true);
+  assert.equal(i.comparativa, null);
+  assert.equal(i.escenarios.length, 0);
+});
+
+test("reconoce una actualización que cambia: comparativa y escenarios", () => {
+  const i = parsearInforme(cambia);
+  assert.equal(i.tipo, "actualizacion");
+  assert.equal(i.vigencia?.valor, "Cambia");
+  assert.equal(i.comparativa?.cabeceras.join("|"), "Campo|Anterior|Actualizado");
+  assert.equal(i.comparativa?.filas.length, 4);
+  assert.equal(i.comparativa?.filas[2]?.[2], "40% / 45% / 15%");
+  assert.equal(i.escenarios.length, 2);
+  assert.equal(i.escenarios[0]?.esPrincipal, true);
+  assert.equal(i.escenarios[0]?.probabilidad, 40);
+  assert.equal(i.escenarios[0]?.campos.find((c) => c.campo === "R:R")?.valor, "1.6 / 2.5");
+  assert.equal(i.escenarios[1]?.direccion, "Long");
+  assert.equal(i.escenarios[1]?.probabilidad, 45);
+  assert.equal(i.textoEscenarios.length, 0);
+});
+
+test("escenarios actualizados sin subtítulos se conservan como texto", () => {
+  const i = parsearInforme(cambia.replace(/### Escenario.*\n/g, "").replace(/\n- Entrada.*\n- Invalidación.*\n/g, "\n"));
+  assert.equal(i.escenarios.length, 0);
+  assert.equal(i.textoEscenarios.length > 0, true);
+});
+
+test("el escenario también se reconoce en negrita o sin marcas", () => {
+  const enNegrita = cambia.replace("### Escenario principal — Short — 40%", "**Escenario principal — Short — 40%**");
+  assert.equal(parsearInforme(enNegrita).escenarios[0]?.probabilidad, 40);
+  const sinMarcas = cambia.replace("### Escenario alternativo 1 — Long — 45%", "Escenario alternativo 1 — Long — 45%");
+  assert.equal(parsearInforme(sinMarcas).escenarios[1]?.direccion, "Long");
+});
+
+test("un plan sigue siendo un plan y no tiene campos de actualización", () => {
+  const i = parsearInforme(ejemplo);
+  assert.equal(i.tipo, "plan");
+  assert.equal(i.vigencia, null);
+  assert.equal(i.queHaPasado.length, 0);
+  assert.equal(i.contextoCambios.length, 0);
+});
+
+test("una actualización sin secciones reconocibles cae al plan B", () => {
+  const i = parsearInforme("# Actualización — hoy\nID: 2026-W51-ACT3 | Generado: 2026-12-18 10:00\n\nTexto libre");
+  assert.equal(i.tipo, "actualizacion");
+  assert.equal(i.completo, false);
+});

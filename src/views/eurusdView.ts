@@ -1,7 +1,7 @@
 // Página del análisis semanal EURUSD. Solo presenta: los datos llegan ya analizados.
 
 import type { SemanaCargada } from "../controllers/eurusdController.js";
-import type { Escenario, Informe, ItemInforme } from "../models/informe.js";
+import type { Escenario, Informe, ItemInforme, Parrafo } from "../models/informe.js";
 import { claseImpacto, formatearGenerado } from "../services/formato.js";
 import { numeroActualizacion } from "../services/seleccionSemana.js";
 import { el, tabla, textoRico } from "./dom.js";
@@ -40,6 +40,54 @@ function renderEstado(informe: Informe): HTMLElement {
   );
 
   return el("div", "panel", chips, informe.registro.length > 0 ? registro : null);
+}
+
+const COLUMNAS_EVENTO = ["Evento", "Actual", "Previsión", "Anterior", "Lectura EURUSD"];
+
+/** Una línea "Evento | Actual | Previsión | Anterior | Lectura" se muestra como fila de tabla. */
+function separarEvento(parrafo: Parrafo): string[] | null {
+  if (parrafo.lista) return null;
+  const celdas = parrafo.texto.split(" | ").map((c) => c.trim());
+  return celdas.length === COLUMNAS_EVENTO.length ? celdas : null;
+}
+
+/** Texto libre: párrafos, viñetas agrupadas en lista y eventos agrupados en una tabla. */
+function bloqueTexto(parrafos: Parrafo[]): HTMLElement {
+  const bloque = el("div", "bloque-texto");
+  let lista: HTMLElement | null = null;
+  const eventos = parrafos.map(separarEvento);
+  let filasEvento: string[][] = [];
+
+  const cerrarTabla = (): void => {
+    if (filasEvento.length === 0) return;
+    bloque.append(tabla(COLUMNAS_EVENTO, filasEvento));
+    filasEvento = [];
+  };
+
+  for (const [indice, p] of parrafos.entries()) {
+    const evento = eventos[indice];
+    if (evento) {
+      lista = null;
+      filasEvento.push(evento);
+      continue;
+    }
+    cerrarTabla();
+    if (p.lista) {
+      lista ??= bloque.appendChild(el("ul", "lista"));
+      lista.append(el("li", null, textoRico(p.texto)));
+    } else {
+      lista = null;
+      bloque.append(el("p", null, textoRico(p.texto)));
+    }
+  }
+  cerrarTabla();
+  return bloque;
+}
+
+/** Etiqueta de una actualización: "Sigue vigente" en verde, "Cambia" en ámbar. */
+function chipVigencia(valor: string): HTMLElement {
+  const cambia = /cambia/i.test(valor) && !/sigue/i.test(valor);
+  return el("span", cambia ? "chip chip-cambia" : "chip chip-vigente", valor);
 }
 
 function renderEscenario(e: Escenario): HTMLElement {
@@ -147,6 +195,43 @@ function renderCuerpo(informe: Informe): HTMLElement {
   return cuerpo;
 }
 
+/** Secciones de una actualización (plantilla "Actualización"), en el orden de la plantilla. */
+function renderCuerpoActualizacion(informe: Informe): HTMLElement {
+  const cuerpo = el("div", "cuerpo");
+
+  if (informe.queHaPasado.length > 0) {
+    cuerpo.append(seccion("Qué ha pasado", bloqueTexto(informe.queHaPasado)));
+  }
+  if (informe.vigencia) {
+    cuerpo.append(
+      seccion(
+        "Estado del plan",
+        el("div", "chips", chipVigencia(informe.vigencia.valor)),
+        bloqueTexto(informe.vigencia.motivo),
+      ),
+    );
+  }
+  if (informe.comparativa) {
+    cuerpo.append(seccion("Comparativa", tabla(informe.comparativa.cabeceras, informe.comparativa.filas)));
+  }
+  if (informe.escenarios.length > 0 || informe.textoEscenarios.length > 0) {
+    cuerpo.append(
+      seccion(
+        "Escenarios actualizados",
+        informe.textoEscenarios.length > 0 ? bloqueTexto(informe.textoEscenarios) : null,
+        informe.escenarios.length > 0 ? el("div", "rejilla-3", ...informe.escenarios.map(renderEscenario)) : null,
+      ),
+    );
+  }
+  if (informe.contextoCambios.length > 0) {
+    cuerpo.append(seccion("Contexto (cambios relevantes)", bloqueTexto(informe.contextoCambios)));
+  }
+  if (informe.proximoEvento.length > 0) {
+    cuerpo.append(seccion("Próximo evento de impacto", bloqueTexto(informe.proximoEvento)));
+  }
+  return cuerpo;
+}
+
 /** Plan B: el informe no se reconoce, se enseña tal cual. */
 function renderTextoCompleto(informe: Informe): HTMLElement {
   return el(
@@ -158,7 +243,8 @@ function renderTextoCompleto(informe: Informe): HTMLElement {
 }
 
 function renderInforme(informe: Informe): HTMLElement {
-  return informe.completo ? renderCuerpo(informe) : renderTextoCompleto(informe);
+  if (!informe.completo) return renderTextoCompleto(informe);
+  return informe.tipo === "actualizacion" ? renderCuerpoActualizacion(informe) : renderCuerpo(informe);
 }
 
 function renderActualizacion(item: ItemInforme, posicion: number): HTMLElement {
@@ -173,6 +259,7 @@ function renderActualizacion(item: ItemInforme, posicion: number): HTMLElement {
     estado?.direccion && estado.probabilidad !== null
       ? el("span", "chip chip-direccion", `${estado.direccion} ${estado.probabilidad}%`)
       : null,
+    informe.vigencia ? chipVigencia(informe.vigencia.valor) : null,
     estado?.tp1 || estado?.sl
       ? el("span", "texto-suave", [estado.tp1 ? `TP1 ${estado.tp1}` : "", estado.sl ? `SL ${estado.sl}` : ""].filter(Boolean).join(" · "))
       : null,
@@ -242,7 +329,7 @@ export function renderEurusd(raiz: HTMLElement, semana: SemanaCargada | null | "
         "span",
         null,
         el("b", null, `${n} ${n === 1 ? "actualización" : "actualizaciones"}`),
-        ` esta semana · última: ${formatearGenerado(ultima?.generado || ultimaItem?.fichero || "")}${ultima?.estado?.direccion ? ` · Estado: ${ultima.estado.direccion} ${ultima.estado.probabilidad ?? ""}%` : ""}`,
+        ` esta semana · última: ${formatearGenerado(ultima?.generado || ultimaItem?.fichero || "")}${ultima?.vigencia?.valor ? ` · ${ultima.vigencia.valor}` : ""}${ultima?.estado?.direccion ? ` · Estado: ${ultima.estado.direccion} ${ultima.estado.probabilidad ?? ""}%` : ""}`,
       ),
     );
     const enlace = el("a", null, "Ver actualizaciones ↓");

@@ -10,6 +10,7 @@ import type {
   Factor,
   Fila,
   Informe,
+  Parrafo,
   Tabla,
 } from "../models/informe.js";
 
@@ -66,6 +67,16 @@ function parsearTabla(lineas: string[]): Tabla | null {
 
 function lineasFueraDeTabla(lineas: string[]): string[] {
   return lineas.map((l) => l.trim()).filter((l) => l !== "" && !l.startsWith("|"));
+}
+
+/** Texto libre: cada línea no vacía y fuera de tablas, marcando las viñetas. */
+function parsearBloque(lineas: string[]): Parrafo[] {
+  return lineas
+    .map((l) => l.trim())
+    .filter((l) => l !== "" && !l.startsWith("|"))
+    .map((l) =>
+      /^[-*]\s/.test(l) ? { texto: l.slice(2).trim(), lista: true } : { texto: l, lista: false },
+    );
 }
 
 function parsearLista(lineas: string[]): string[] {
@@ -179,6 +190,29 @@ function parsearEscenario(titulo: string, lineas: string[]): Escenario {
   };
 }
 
+// Cada escenario de una actualización empieza en una línea tipo
+// "### Escenario principal — Short — 45%" (o en negrita, o sin marcas).
+const TITULO_ESCENARIO = /^(?:#{3,4}\s+|\*\*)?(Escenario\b[^*\n]*?\d+\s*%)\*{0,2}\s*$/i;
+
+function parsearEscenariosActualizados(lineas: string[]): { escenarios: Escenario[]; texto: Parrafo[] } {
+  const grupos: { titulo: string; lineas: string[] }[] = [];
+  const sueltas: string[] = [];
+
+  for (const linea of lineas) {
+    const titulo = TITULO_ESCENARIO.exec(linea.trim());
+    if (titulo?.[1]) {
+      grupos.push({ titulo: titulo[1].trim(), lineas: [] });
+    } else {
+      const ultimo = grupos[grupos.length - 1];
+      (ultimo ? ultimo.lineas : sueltas).push(linea);
+    }
+  }
+  return {
+    escenarios: grupos.map((g) => parsearEscenario(g.titulo, g.lineas)),
+    texto: parsearBloque(sueltas),
+  };
+}
+
 function parsearFactores(lineas: string[]): Factor[] {
   const tabla = parsearTabla(lineas);
   if (!tabla) return [];
@@ -203,6 +237,7 @@ export function parsearInforme(textoCrudo: string): Informe {
   const textoEstado = lineaDe(cabecera, "ESTADO:");
 
   const informe: Informe = {
+    tipo: normalizar(titulo).startsWith("actualizacion") || /-ACT\d+/i.test(id) ? "actualizacion" : "plan",
     titulo,
     id,
     semanaId: /^(\d{4}-W\d{2})/.exec(id)?.[1] ?? "",
@@ -217,20 +252,42 @@ export function parsearInforme(textoCrudo: string): Informe {
     calendario: null,
     notasCalendario: [],
     avisos: [],
+    queHaPasado: [],
+    vigencia: null,
+    comparativa: null,
+    textoEscenarios: [],
+    contextoCambios: [],
+    proximoEvento: [],
     textoOriginal: texto,
     completo: false,
   };
 
   for (const { titulo: tituloSeccion, lineas } of secciones) {
     const clave = normalizar(tituloSeccion);
-    if (clave.startsWith("resumen")) {
+    if (clave.startsWith("que ha pasado")) {
+      informe.queHaPasado = parsearBloque(lineas);
+    } else if (clave.startsWith("estado")) {
+      // "## Estado: Sigue vigente" -> el valor va en el propio título.
+      informe.vigencia = { valor: dividirClaveValor(tituloSeccion)[1], motivo: parsearBloque(lineas) };
+    } else if (clave.startsWith("comparativa")) {
+      informe.comparativa = parsearTabla(lineas);
+    } else if (clave.startsWith("escenarios actualizados")) {
+      const { escenarios, texto: suelto } = parsearEscenariosActualizados(lineas);
+      informe.escenarios.push(...escenarios);
+      informe.textoEscenarios = suelto;
+    } else if (clave.startsWith("proximo evento")) {
+      informe.proximoEvento = parsearBloque(lineas);
+    } else if (clave.startsWith("resumen")) {
       informe.resumen = (parsearTabla(lineas)?.filas ?? [])
         .filter((f) => f.length >= 2)
         .map((f) => ({ campo: f[0] ?? "", valor: f[1] ?? "" }));
     } else if (clave.startsWith("contexto adicional")) {
       informe.contextoAdicional = parsearLista(lineas);
-    } else if (clave.startsWith("contexto")) {
+    } else if (clave.startsWith("contexto m")) {
       informe.contexto = parsearContexto(lineas);
+    } else if (clave.startsWith("contexto")) {
+      // "Contexto (solo cambios relevantes)", propio de las actualizaciones.
+      informe.contextoCambios = parsearBloque(lineas);
     } else if (clave.startsWith("escenario")) {
       informe.escenarios.push(parsearEscenario(tituloSeccion, lineas));
     } else if (clave.startsWith("factores")) {
@@ -243,6 +300,9 @@ export function parsearInforme(textoCrudo: string): Informe {
     }
   }
 
-  informe.completo = id !== "" && informe.resumen.length > 0 && informe.escenarios.length > 0;
+  informe.completo =
+    informe.tipo === "actualizacion"
+      ? id !== "" && (informe.queHaPasado.length > 0 || informe.vigencia !== null)
+      : id !== "" && informe.resumen.length > 0 && informe.escenarios.length > 0;
   return informe;
 }
