@@ -1,6 +1,6 @@
 // Contratos para leer informes. Quien los consume no sabe de dónde vienen.
 
-/** Una carpeta de semana del índice, p. ej. { id: "2026-W51", ficheros: ["2026-W51-PS.md"] }. */
+/** Una semana del índice, p. ej. { id: "2026-W51", ficheros: ["2026-W51-PS.md"] }. */
 export interface SemanaIndice {
   id: string;
   ficheros: string[];
@@ -8,7 +8,7 @@ export interface SemanaIndice {
 
 export interface FuenteInformes {
   listarSemanas(): Promise<SemanaIndice[]>;
-  leerFichero(semana: string, fichero: string): Promise<string>;
+  leerFichero(fichero: string): Promise<string>;
 }
 
 /** Tarjeta del inicio. Se define en config/config.ts. */

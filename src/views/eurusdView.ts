@@ -3,6 +3,7 @@
 import type { SemanaCargada } from "../controllers/eurusdController.js";
 import type { Escenario, Informe, ItemInforme } from "../models/informe.js";
 import { claseImpacto, formatearGenerado } from "../services/formato.js";
+import { numeroActualizacion } from "../services/seleccionSemana.js";
 import { el, tabla, textoRico } from "./dom.js";
 
 function seccion(titulo: string, ...contenido: (Node | null)[]): HTMLElement {
@@ -160,7 +161,9 @@ function renderInforme(informe: Informe): HTMLElement {
   return informe.completo ? renderCuerpo(informe) : renderTextoCompleto(informe);
 }
 
-function renderActualizacion(item: ItemInforme, numero: number): HTMLElement {
+function renderActualizacion(item: ItemInforme, posicion: number): HTMLElement {
+  // El número sale del nombre (ACT2); si no lo lleva, se usa la posición.
+  const numero = numeroActualizacion(item.fichero) ?? posicion;
   const { informe } = item;
   const estado = informe.estado;
   const resumen = el(
@@ -177,6 +180,17 @@ function renderActualizacion(item: ItemInforme, numero: number): HTMLElement {
   return el("details", "actualizacion", resumen, renderEstado(informe), renderInforme(informe));
 }
 
+function renderActualizaciones(raiz: HTMLElement, actualizaciones: ItemInforme[]): void {
+  if (actualizaciones.length === 0) return;
+  const bloque = seccion(
+    "Actualizaciones",
+    el("p", "texto-suave", "La más reciente primero. Cada una se abre para leer el informe completo."),
+    ...actualizaciones.map((item, indice) => renderActualizacion(item, actualizaciones.length - indice)),
+  );
+  bloque.id = "actualizaciones";
+  raiz.append(bloque);
+}
+
 export function renderEurusd(raiz: HTMLElement, semana: SemanaCargada | null | "error"): void {
   const volver = el("a", "volver", "← Volver al portal");
   volver.href = "#/";
@@ -189,12 +203,17 @@ export function renderEurusd(raiz: HTMLElement, semana: SemanaCargada | null | "
     raiz.append(el("p", "panel", "No se pudieron cargar los informes. Inténtalo de nuevo más tarde."));
     return;
   }
-  if (!semana || !semana.plan) {
+  if (!semana || (!semana.plan && semana.actualizaciones.length === 0)) {
     raiz.append(el("p", "panel", "Todavía no hay ningún informe publicado esta semana."));
     return;
   }
 
   const { plan, actualizaciones, errores } = semana;
+  if (!plan) {
+    raiz.append(el("p", "panel panel-aviso", "Todavía no se ha publicado el plan de esta semana; solo hay actualizaciones."));
+    renderActualizaciones(raiz, actualizaciones);
+    return;
+  }
   const informe = plan.informe;
 
   raiz.append(
@@ -222,7 +241,7 @@ export function renderEurusd(raiz: HTMLElement, semana: SemanaCargada | null | "
       el(
         "span",
         null,
-        el("b", null, `${n} actualización${n === 1 ? "" : "es"}`),
+        el("b", null, `${n} ${n === 1 ? "actualización" : "actualizaciones"}`),
         ` esta semana · última: ${formatearGenerado(ultima?.generado || ultimaItem?.fichero || "")}${ultima?.estado?.direccion ? ` · Estado: ${ultima.estado.direccion} ${ultima.estado.probabilidad ?? ""}%` : ""}`,
       ),
     );
@@ -239,15 +258,7 @@ export function renderEurusd(raiz: HTMLElement, semana: SemanaCargada | null | "
 
   raiz.append(renderInforme(informe));
 
-  if (actualizaciones.length > 0) {
-    const bloque = seccion(
-      "Actualizaciones",
-      el("p", "texto-suave", "La más reciente primero. Cada una se abre para leer el informe completo."),
-      ...actualizaciones.map((item, indice) => renderActualizacion(item, actualizaciones.length - indice)),
-    );
-    bloque.id = "actualizaciones";
-    raiz.append(bloque);
-  }
+  renderActualizaciones(raiz, actualizaciones);
 
   titulo.focus();
 }

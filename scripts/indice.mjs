@@ -1,25 +1,36 @@
-// Genera el índice de informes: qué carpetas de semana hay y qué ficheros .md tiene cada una.
+// Genera el índice de informes: qué semanas hay y qué ficheros .md tiene cada una.
 // GitHub Pages no puede listar carpetas, por eso el índice se crea al montar el sitio.
+// Los informes están todos en una sola carpeta; la semana sale del nombre del fichero
+// (AAAA-Wss-...) y, si el nombre no la lleva, de la línea "ID:" del propio informe.
 
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const CARPETA_SEMANA = /^\d{4}-W\d{2}$/;
+const SEMANA_EN_ID = /^ID:\s*(\d{4}-W\d{2})/m;
+const SEMANA_EN_NOMBRE = /(\d{4}-W\d{2})/;
 
-/** Devuelve [{ id, ficheros }] ordenado por semana, con solo las carpetas válidas y los .md. */
-export function listarSemanas(carpetaBase) {
-  if (!existsSync(carpetaBase)) return [];
+/** Semana de un informe: primero por el nombre del fichero y, si no la lleva, por su línea ID. */
+export function semanaDeInforme(nombre, contenido) {
+  return SEMANA_EN_NOMBRE.exec(nombre)?.[1] ?? SEMANA_EN_ID.exec(contenido)?.[1] ?? null;
+}
 
-  return readdirSync(carpetaBase)
-    .filter((nombre) => CARPETA_SEMANA.test(nombre))
-    .filter((nombre) => statSync(join(carpetaBase, nombre)).isDirectory())
-    .sort()
-    .map((id) => ({
-      id,
-      ficheros: readdirSync(join(carpetaBase, id))
-        .filter((f) => f.toLowerCase().endsWith(".md"))
-        .sort(),
-    }));
+/** Devuelve [{ id, ficheros }] ordenado por semana. Los .md sin semana reconocible se ignoran. */
+export function listarSemanas(carpeta) {
+  if (!existsSync(carpeta)) return [];
+
+  const porSemana = new Map();
+  for (const nombre of readdirSync(carpeta).sort()) {
+    const ruta = join(carpeta, nombre);
+    if (!nombre.toLowerCase().endsWith(".md") || !statSync(ruta).isFile()) continue;
+
+    const semana = semanaDeInforme(nombre, readFileSync(ruta, "utf8"));
+    if (semana === null) continue;
+    porSemana.set(semana, [...(porSemana.get(semana) ?? []), nombre]);
+  }
+
+  return [...porSemana.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([id, ficheros]) => ({ id, ficheros }));
 }
 
 /** Índice completo: una clave por serie de informes. */

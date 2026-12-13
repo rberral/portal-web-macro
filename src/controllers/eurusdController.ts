@@ -21,7 +21,7 @@ export async function cargarSemanaActual(fuente: FuenteInformes): Promise<Semana
   const resultados = await Promise.allSettled(
     semana.ficheros.map(async (fichero) => ({
       fichero,
-      informe: parsearInforme(await fuente.leerFichero(semana.id, fichero)),
+      informe: parsearInforme(await fuente.leerFichero(fichero)),
     })),
   );
 

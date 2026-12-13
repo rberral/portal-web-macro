@@ -15,7 +15,7 @@ function resumenEurusd(semana: SemanaCargada | null | "error"): HTMLElement {
   }
   const estado = informe.estado;
   const n = semana.actualizaciones.length;
-  const actualizaciones = n === 0 ? "Sin actualizaciones esta semana" : `${n} actualización${n === 1 ? "" : "es"}`;
+  const actualizaciones = n === 0 ? "Sin actualizaciones esta semana" : `${n} ${n === 1 ? "actualización" : "actualizaciones"}`;
 
   return el(
     "div",

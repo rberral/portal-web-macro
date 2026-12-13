@@ -29,9 +29,9 @@ export const repositorioInformes: FuenteInformes = {
     return Array.isArray(serie) ? serie.filter(esSemanaIndice) : [];
   },
 
-  async leerFichero(semana, fichero) {
+  async leerFichero(fichero) {
     // encodeURIComponent evita que un nombre raro altere la ruta.
-    const ruta = `${config.informes.carpetaBase}/${encodeURIComponent(semana)}/${encodeURIComponent(fichero)}`;
+    const ruta = `${config.informes.carpetaBase}/${encodeURIComponent(fichero)}`;
     return pedirTexto(ruta);
   },
 };

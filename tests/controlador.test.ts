@@ -12,7 +12,7 @@ const actualizacion = plan
 function fuente(contenidos: Record<string, string>, semanas = [{ id: "2026-W51", ficheros: Object.keys(contenidos) }]): FuenteInformes {
   return {
     listarSemanas: async () => semanas,
-    leerFichero: async (_semana, fichero) => {
+    leerFichero: async (fichero) => {
       const texto = contenidos[fichero];
       if (texto === undefined) throw new Error("no existe");
       return texto;
@@ -21,9 +21,9 @@ function fuente(contenidos: Record<string, string>, semanas = [{ id: "2026-W51",
 }
 
 test("carga el plan y las actualizaciones de la semana más reciente", async () => {
-  const semana = await cargarSemanaActual(fuente({ "b-act.md": actualizacion, "a-plan.md": plan }));
+  const semana = await cargarSemanaActual(fuente({ "2026-W51-ACT1.md": actualizacion, "2026-W51-PS.md": plan }));
   assert.equal(semana?.semana, "2026-W51");
-  assert.equal(semana?.plan?.fichero, "a-plan.md");
+  assert.equal(semana?.plan?.fichero, "2026-W51-PS.md");
   assert.equal(semana?.actualizaciones.length, 1);
   assert.equal(semana?.actualizaciones[0]?.informe.estado?.probabilidad, 40);
   assert.deepEqual(semana?.errores, []);

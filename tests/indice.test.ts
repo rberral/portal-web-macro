@@ -3,26 +3,44 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { generarIndice } from "../scripts/indice.mjs";
+import { generarIndice, semanaDeInforme } from "../scripts/indice.mjs";
 
-test("genera el índice con semanas válidas y solo ficheros .md", () => {
+function informe(id: string): string {
+  return `# Plan\nID: ${id} | Generado: 2026-12-13 20:25\n`;
+}
+
+test("agrupa por semana según el nombre del fichero", () => {
   const base = mkdtempSync(join(tmpdir(), "informes-"));
   const eurusd = join(base, "eurusd");
-  mkdirSync(join(eurusd, "2026-W51"), { recursive: true });
-  mkdirSync(join(eurusd, "2026-W52"), { recursive: true });
-  mkdirSync(join(eurusd, "borrador"), { recursive: true });
-  writeFileSync(join(eurusd, "2026-W51", "plan.md"), "x");
-  writeFileSync(join(eurusd, "2026-W51", "notas.txt"), "x");
-  writeFileSync(join(eurusd, "2026-W52", "b.MD"), "x");
-  writeFileSync(join(eurusd, "2026-W52", "a.md"), "x");
-  writeFileSync(join(eurusd, "borrador", "x.md"), "x");
+  mkdirSync(eurusd, { recursive: true });
+  writeFileSync(join(eurusd, "2026-W51-PS.md"), informe("2026-W51-PS"));
+  writeFileSync(join(eurusd, "2026-W51-U1.md"), informe("2026-W51-U1"));
+  writeFileSync(join(eurusd, "2026-W52-PS.MD"), informe("2026-W52-PS"));
+  writeFileSync(join(eurusd, "2026-W51-notas.txt"), informe("2026-W51-PS"));
+  writeFileSync(join(eurusd, "sin-semana.md"), "texto sin cabecera");
+  // Sin semana en el nombre, se usa la línea ID del propio informe.
+  writeFileSync(join(eurusd, "plan-viejo.md"), informe("2026-W50-PS"));
 
   assert.deepEqual(generarIndice(base), {
     eurusd: [
-      { id: "2026-W51", ficheros: ["plan.md"] },
-      { id: "2026-W52", ficheros: ["a.md", "b.MD"] },
+      { id: "2026-W50", ficheros: ["plan-viejo.md"] },
+      { id: "2026-W51", ficheros: ["2026-W51-PS.md", "2026-W51-U1.md"] },
+      { id: "2026-W52", ficheros: ["2026-W52-PS.MD"] },
     ],
   });
+});
+
+test("el nombre del fichero manda sobre la línea ID, que solo es respaldo", () => {
+  assert.equal(semanaDeInforme("2026-W51-PS.md", "texto"), "2026-W51");
+  assert.equal(semanaDeInforme("plan.md", "texto"), null);
+  assert.equal(semanaDeInforme("2026-W51-PS.md", informe("2026-W52-PS")), "2026-W51");
+  assert.equal(semanaDeInforme("plan.md", informe("2026-W52-PS")), "2026-W52");
+});
+
+test("las subcarpetas se ignoran", () => {
+  const base = mkdtempSync(join(tmpdir(), "informes-"));
+  mkdirSync(join(base, "eurusd", "2026-W51.md"), { recursive: true });
+  assert.deepEqual(generarIndice(base), { eurusd: [] });
 });
 
 test("sin carpeta de informes devuelve una lista vacía", () => {

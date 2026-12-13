@@ -20,13 +20,14 @@ npm run build   # compila y monta site/ (lo que se publica)
 
 ## Cómo subir los informes del agente
 
-1. Cada semana tiene su carpeta, con el nombre `AAAA-Wss` (por ejemplo `2026-W51`), dentro de `informes/eurusd/`.
-2. El agente sube ahí los ficheros `.md`, con el formato de su plantilla (`# Plan Semanal`, `ID: ... | Generado: ...`, `ESTADO:`, `REGISTRO:` y las secciones `##`).
-3. El portal muestra **solo la carpeta más reciente por nombre**.
-4. Dentro de esa carpeta, el informe con la hora `Generado` más antigua es el **plan**; los demás son **actualizaciones** (la más reciente primero). No importa cómo se llamen los ficheros.
-5. Al subir un fichero, el workflow de GitHub vuelve a publicar la web con el índice actualizado.
+1. El agente sube los ficheros `.md` a **una sola carpeta**: `informes/eurusd/`. No hacen falta carpetas por semana.
+2. **El nombre del fichero debe empezar por el año y la semana**: `AAAA-Wss-...md` (por ejemplo `2026-W51-PS.md` o `2026-W51-U1.md`). De ahí se toma la semana. Si el nombre no la lleva, se usa la línea `ID:` del propio informe.
+3. El portal muestra **solo la semana más reciente** (`2026-W52` es posterior a `2026-W51`; `2027-W01` a `2026-W52`).
+4. Dentro de esa semana, el fichero **sin `ACT` en el nombre** es el **plan** (por ejemplo `2026-W51-PS.md`). Los que llevan `-ACTn` (`2026-W51-ACT1.md`, `2026-W51-ACT2.md`...) son las **actualizaciones**, ordenadas por ese número: la más alta primero. La hora de generación de cada informe se muestra, pero no decide el orden.
+5. Al subir un fichero, el workflow de GitHub vuelve a publicar la web: lee la cabecera de cada informe y regenera el índice.
+6. Los informes de semanas anteriores pueden quedarse en la carpeta (pesan KB) o borrarse cuando quieras.
 
-Si el formato de un informe no se reconoce, el portal muestra su texto original en lugar de fallar.
+Si el formato de un informe no se reconoce, el portal muestra su texto original en lugar de fallar. Un `.md` sin ninguna semana reconocible (ni en el nombre ni en la línea `ID`) se ignora.
 
 ## Configuración
 
@@ -53,7 +54,7 @@ src/controllers/          coordinan servicios y adaptador
 src/views/                presentación (inicio y página EURUSD)
 scripts/                  índice de informes, montaje del sitio y servidor local
 public/                   index.html y estilos
-informes/eurusd/<semana>/ informes del agente
+informes/eurusd/          informes del agente (todos en la misma carpeta)
 tests/                    tests (node:test + tsx)
 ```
 
