@@ -1,0 +1,17 @@
+{
+  "name": "portal-web-macro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portal que unifica los proyectos de mercado (EURUSD, semáforos macro, análisis de trading, BTC)",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/montar-sitio.mjs",
+    "test": "tsx --test tests/*.test.ts",
+    "dev": "npm run build && node scripts/servir.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1",
+    "tsx": "4.23.12",
+    "typescript": "6.0.3"
+  }
+}
