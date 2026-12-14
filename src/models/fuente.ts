@@ -33,4 +33,6 @@ export interface TarjetaApp {
   destino: string;
   estado: "activo" | "proximamente";
   textoEnlace: string;
+  /** Texto de ayuda opcional que se muestra al pie de la tarjeta (p. ej. cómo se genera el informe). */
+  nota?: string;
 }
