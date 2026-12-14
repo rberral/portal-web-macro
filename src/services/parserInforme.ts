@@ -139,8 +139,8 @@ function parsearRegistro(texto: string): DatoRegistro[] {
 function parsearContexto(lineas: string[]): Contexto[] {
   return parsearLista(lineas).map((elemento) => {
     const [nombre, texto] = dividirClaveValor(elemento);
-    // El agente empieza cada línea por el sesgo, una sola palabra: "bajista. Nov cerró..." o "bajista, 7 cierres..."
-    const sesgo = /^(\p{L}+)\s*[.,]\s*(.*)$/u.exec(texto);
+    // El agente empieza cada línea por el sesgo, una sola palabra: "bajista. Nov cerró...", "bajista, 7 cierres..." o "bajista; vela..."
+    const sesgo = /^(\p{L}+)\s*[.,;:]\s*(.*)$/u.exec(texto);
     return sesgo
       ? { nombre, sesgo: sesgo[1] ?? "", texto: sesgo[2] ?? "" }
       : { nombre, sesgo: "", texto };
@@ -248,6 +248,7 @@ export function parsearInforme(textoCrudo: string): Informe {
     contexto: [],
     escenarios: [],
     factores: [],
+    etiquetaImpacto: "Impacto",
     contextoAdicional: [],
     calendario: null,
     notasCalendario: [],
@@ -292,6 +293,7 @@ export function parsearInforme(textoCrudo: string): Informe {
       informe.escenarios.push(parsearEscenario(tituloSeccion, lineas));
     } else if (clave.startsWith("factores")) {
       informe.factores = parsearFactores(lineas);
+      informe.etiquetaImpacto = parsearTabla(lineas)?.cabeceras[2] ?? "Impacto";
     } else if (clave.startsWith("calendario")) {
       informe.calendario = parsearTabla(lineas);
       informe.notasCalendario = lineasFueraDeTabla(lineas);

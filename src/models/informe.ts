@@ -78,6 +78,8 @@ export interface Informe {
   contexto: Contexto[];
   escenarios: Escenario[];
   factores: Factor[];
+  /** Título de la 3.ª columna de Factores: "Impacto EURUSD", "Impacto BTC"... */
+  etiquetaImpacto: string;
   contextoAdicional: string[];
   calendario: Tabla | null;
   notasCalendario: string[];

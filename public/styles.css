@@ -51,13 +51,6 @@ a.card:hover { border-color: var(--acento); box-shadow: 0 2px 12px rgba(15, 92, 
 .card-enlace { margin: auto 0 0; font-size: 14px; color: var(--acento-oscuro); font-weight: 600; }
 .card-nota { margin: 0; font-size: 14px; color: var(--suave); }
 .card-resumen { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
-.card-ayuda { margin: 0; padding-top: 12px; border-top: 1px solid #ecebe5; font-size: 13px; line-height: 1.45; color: var(--suave); }
-.eventos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
-.evento { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.evento-etiqueta { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: #f0efe9; color: var(--suave); }
-.evento-pendiente .evento-etiqueta { background: var(--aviso-fondo); border: 1px solid var(--aviso-borde); color: #8a5a00; }
-.evento-nombre { color: var(--tinta); }
-.evento-hora { color: var(--suave); white-space: nowrap; }
 .card-inactiva { background: #ecebe5; border-style: dashed; border-color: #b9b6aa; }
 .card-inactiva h2 { color: var(--suave); }
 .etiqueta { font-size: 13px; background: var(--borde); color: #374151; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
@@ -65,7 +58,9 @@ a.card:hover { border-color: var(--acento); box-shadow: 0 2px 12px rgba(15, 92, 
 /* Chips y paneles */
 .chips { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .chip { font-size: 14px; background: #f0efe9; padding: 5px 10px; border-radius: 6px; }
-.chip-direccion { background: var(--baja-fondo); color: var(--baja); font-weight: 700; }
+.chip-short { background: var(--baja-fondo); color: var(--baja); font-weight: 700; }
+.chip-long { background: #e4f4ea; color: var(--sube); font-weight: 700; }
+.chip-neutra { background: #ecebe5; color: var(--suave); font-weight: 700; }
 .chip-grande { font-size: 18px; padding: 6px 14px; border-radius: 8px; }
 .panel { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
 .chip-vigente { background: #e4f4ea; color: var(--sube); font-weight: 600; }
@@ -91,11 +86,16 @@ a.card:hover { border-color: var(--acento); box-shadow: 0 2px 12px rgba(15, 92, 
 
 .escenario { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: #374151; }
 .escenario p { margin: 0; }
-.escenario-principal { border: 2px solid var(--baja); }
+.escenario-principal { border-width: 2px; }
+.escenario-short { border-color: var(--baja); }
+.escenario-long { border-color: var(--sube); }
+.escenario-neutra { border-color: var(--suave); }
 .escenario-cabecera { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; color: var(--tinta); }
 .barra { height: 8px; background: #ecebe5; border-radius: 4px; }
 .barra-relleno { height: 8px; background: var(--acento); border-radius: 4px; }
-.barra-principal { background: var(--baja); }
+.barra-short { background: var(--baja); }
+.barra-long { background: var(--sube); }
+.barra-neutra { background: #6b7280; }
 .campos { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
 .campos dt { color: var(--suave); }
 .campos dd { margin: 0; }

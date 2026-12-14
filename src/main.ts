@@ -1,36 +1,39 @@
-// Punto de entrada: enrutado simple por hash (#/ y #/eurusd) y carga de datos.
+// Punto de entrada: enrutado simple por hash (#/ y #/<serie>) y carga de datos.
 
 import { config } from "../config/config.js";
-import { repositorioInformes } from "./adapters/repositorioInformes.js";
-import { cargarSemanaActual } from "./controllers/eurusdController.js";
-import { renderEurusd } from "./views/eurusdView.js";
+import { crearRepositorioInformes } from "./adapters/repositorioInformes.js";
+import { cargarSemanaActual } from "./controllers/informesController.js";
+import type { SerieInformes } from "./models/fuente.js";
+import { renderInformeSemanal } from "./views/informeSemanalView.js";
 import { renderInicio } from "./views/inicioView.js";
 
 const raiz = document.getElementById("app");
+const series: Record<string, SerieInformes> = config.series;
+
+function cargarSerie(clave: string) {
+  const serie = series[clave];
+  return serie ? cargarSemanaActual(crearRepositorioInformes(serie)) : Promise.resolve(null);
+}
 
 async function mostrarRuta(): Promise<void> {
   if (!raiz) return;
-  const ruta = window.location.hash;
+  const clave = window.location.hash.replace(/^#\//, "");
+  const serie = series[clave];
 
-  if (ruta === "#/eurusd") {
-    document.title = `Análisis semanal EURUSD · ${config.titulo}`;
+  if (serie) {
+    document.title = `${serie.titulo} · ${config.titulo}`;
     raiz.replaceChildren();
     try {
-      renderEurusd(raiz, await cargarSemanaActual(repositorioInformes));
+      renderInformeSemanal(raiz, serie.titulo, await cargarSerie(clave));
     } catch {
-      renderEurusd(raiz, "error");
+      renderInformeSemanal(raiz, serie.titulo, "error");
     }
     return;
   }
 
   document.title = config.titulo;
-  renderInicio(
-    raiz,
-    config.titulo,
-    config.subtitulo,
-    config.tarjetas,
-    cargarSemanaActual(repositorioInformes),
-  );
+  const resumenes = Object.fromEntries(Object.keys(series).map((k) => [k, cargarSerie(k)]));
+  renderInicio(raiz, config.titulo, config.subtitulo, config.tarjetas, resumenes);
 }
 
 window.addEventListener("hashchange", () => void mostrarRuta());

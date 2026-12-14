@@ -29,30 +29,18 @@ export function dividirNegritas(texto: string): { texto: string; negrita: boolea
     );
 }
 
+/** Clase visual de una dirección de operativa: Long en verde, Short en rojo, el resto neutro. */
+export function claseDireccion(direccion: string | null): "long" | "short" | "neutra" {
+  const d = (direccion ?? "").trim().toLowerCase();
+  if (d.startsWith("long")) return "long";
+  if (d.startsWith("short")) return "short";
+  return "neutra";
+}
+
 /** Clase visual del impacto sobre EURUSD según su flecha inicial. */
 export function claseImpacto(impacto: string): "sube" | "baja" | "neutro" {
   const inicio = impacto.trim().charAt(0);
   if (inicio === "↑") return "sube";
   if (inicio === "↓") return "baja";
   return "neutro";
-}
-
-/** Instante -> "jue 17/12 14:15" en hora de Madrid. */
-export function formatearEvento(cuando: Date): string {
-  const partes = new Intl.DateTimeFormat("es-ES", {
-    timeZone: "Europe/Madrid",
-    hourCycle: "h23",
-    weekday: "short",
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).formatToParts(cuando);
-  const valor = (tipo: string): string => partes.find((p) => p.type === tipo)?.value ?? "";
-  return `${valor("weekday").replace(".", "")} ${valor("day")}/${valor("month")} ${valor("hour")}:${valor("minute")}`;
-}
-
-/** Recorta un texto largo con puntos suspensivos. */
-export function acortar(texto: string, maximo: number): string {
-  return texto.length <= maximo ? texto : `${texto.slice(0, maximo - 1).trimEnd()}…`;
 }

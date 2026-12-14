@@ -2,7 +2,7 @@
 // Es el único sitio que conoce de dónde salen los datos: si cambia la fuente, solo cambia este fichero.
 
 import { config } from "../../config/config.js";
-import type { FuenteInformes, SemanaIndice } from "../models/fuente.js";
+import type { FuenteInformes, SemanaIndice, SerieInformes } from "../models/fuente.js";
 
 async function pedirTexto(ruta: string): Promise<string> {
   const respuesta = await fetch(ruta, { cache: "no-cache" });
@@ -22,16 +22,18 @@ function esSemanaIndice(valor: unknown): valor is SemanaIndice {
   );
 }
 
-export const repositorioInformes: FuenteInformes = {
-  async listarSemanas() {
-    const indice: unknown = JSON.parse(await pedirTexto(config.informes.indice));
-    const serie = (indice as Record<string, unknown>)[config.informes.claveIndice];
-    return Array.isArray(serie) ? serie.filter(esSemanaIndice) : [];
-  },
+/** Fuente de informes de una serie (EURUSD, BTC...), leída del índice y de su carpeta. */
+export function crearRepositorioInformes(serie: SerieInformes): FuenteInformes {
+  return {
+    async listarSemanas() {
+      const indice: unknown = JSON.parse(await pedirTexto(config.indiceInformes));
+      const semanas = (indice as Record<string, unknown>)[serie.claveIndice];
+      return Array.isArray(semanas) ? semanas.filter(esSemanaIndice) : [];
+    },
 
-  async leerFichero(fichero) {
-    // encodeURIComponent evita que un nombre raro altere la ruta.
-    const ruta = `${config.informes.carpetaBase}/${encodeURIComponent(fichero)}`;
-    return pedirTexto(ruta);
-  },
-};
+    async leerFichero(fichero) {
+      // encodeURIComponent evita que un nombre raro altere la ruta.
+      return pedirTexto(`${serie.carpetaBase}/${encodeURIComponent(fichero)}`);
+    },
+  };
+}

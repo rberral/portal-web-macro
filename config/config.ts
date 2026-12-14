@@ -1,7 +1,7 @@
 // Configuración centralizada del portal. No contiene secretos.
 // Para activar una tarjeta nueva: cambia su "destino" y pon estado "activo".
 
-import type { TarjetaApp } from "../src/models/fuente.js";
+import type { SerieInformes, TarjetaApp } from "../src/models/fuente.js";
 
 export const config = {
   titulo: "Portal de mercado",
@@ -10,15 +10,13 @@ export const config = {
   tarjetas: [
     {
       id: "eurusd",
+      serie: "eurusd",
       nombre: "Análisis semanal EURUSD",
       descripcion: "Plan semanal del agente y sus actualizaciones durante la semana.",
       tipo: "interna",
       destino: "#/eurusd",
       estado: "activo",
       textoEnlace: "Ver el plan de la semana →",
-      nota:
-        "Funcionamiento: cada domingo a las 18:00 (hora de Madrid) el agente genera el plan de la semana siguiente y lo publica aquí de forma automática. " +
-        "Las actualizaciones no son automáticas: se lanzan a mano tras los eventos que aparecen como «Pendiente de actualizar».",
     },
     {
       id: "semaforos",
@@ -42,21 +40,30 @@ export const config = {
     },
     {
       id: "btc",
+      serie: "btc",
       nombre: "Análisis semanal BTC",
-      descripcion:
-        "Este proyecto aún no está creado. Cuando tenga dirección, se activará esta tarjeta.",
-      tipo: "externa",
-      destino: "",
-      estado: "proximamente",
-      textoEnlace: "",
+      descripcion: "Plan semanal de BTC y sus actualizaciones durante la semana.",
+      tipo: "interna",
+      destino: "#/btc",
+      estado: "activo",
+      textoEnlace: "Ver el plan de la semana →",
     },
   ] satisfies TarjetaApp[],
 
-  informes: {
-    // Rutas relativas a la raíz del sitio publicado.
-    carpetaBase: "informes/eurusd",
-    indice: "informes/index.json",
-    // Clave del índice que corresponde a esta serie de informes.
-    claveIndice: "eurusd",
-  },
+  /** Series de informes semanales. La clave es la ruta del portal: "#/eurusd", "#/btc". */
+  series: {
+    eurusd: {
+      titulo: "Análisis semanal EURUSD",
+      carpetaBase: "informes/eurusd",
+      claveIndice: "eurusd",
+    },
+    btc: {
+      titulo: "Análisis semanal BTC",
+      carpetaBase: "informes/btc",
+      claveIndice: "btc",
+    },
+  } satisfies Record<string, SerieInformes>,
+
+  // Índice generado al montar el sitio (lista las semanas y ficheros de cada serie).
+  indiceInformes: "informes/index.json",
 };

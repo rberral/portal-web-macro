@@ -33,7 +33,14 @@ export function listarSemanas(carpeta) {
     .map(([id, ficheros]) => ({ id, ficheros }));
 }
 
-/** Índice completo: una clave por serie de informes. */
+/** Índice completo: una clave por serie, es decir, por cada subcarpeta de informes (eurusd, btc...). */
 export function generarIndice(carpetaInformes) {
-  return { eurusd: listarSemanas(join(carpetaInformes, "eurusd")) };
+  if (!existsSync(carpetaInformes)) return {};
+
+  const indice = {};
+  for (const serie of readdirSync(carpetaInformes).sort()) {
+    const ruta = join(carpetaInformes, serie);
+    if (statSync(ruta).isDirectory()) indice[serie] = listarSemanas(ruta);
+  }
+  return indice;
 }

@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { cargarSemanaActual } from "../src/controllers/eurusdController.js";
+import { cargarSemanaActual } from "../src/controllers/informesController.js";
 import type { FuenteInformes } from "../src/models/fuente.js";
 
 const plan = readFileSync(new URL("./fixtures/plan-2026-W51.md", import.meta.url), "utf8");

@@ -44,5 +44,19 @@ test("las subcarpetas se ignoran", () => {
 });
 
 test("sin carpeta de informes devuelve una lista vacía", () => {
-  assert.deepEqual(generarIndice(join(tmpdir(), "no-existe-xyz")), { eurusd: [] });
+  assert.deepEqual(generarIndice(join(tmpdir(), "no-existe-xyz")), {});
+});
+
+test("cada subcarpeta de informes es una serie del índice (eurusd, btc...)", () => {
+  const base = mkdtempSync(join(tmpdir(), "informes-"));
+  mkdirSync(join(base, "eurusd"));
+  mkdirSync(join(base, "btc"));
+  writeFileSync(join(base, "btc", "2026-W51-PS.md"), informe("2026-W51-PS"));
+  writeFileSync(join(base, "btc", "2026-W51-ACT1.md"), informe("2026-W51-ACT1"));
+  writeFileSync(join(base, "suelto.md"), "no es una serie");
+
+  assert.deepEqual(generarIndice(base), {
+    btc: [{ id: "2026-W51", ficheros: ["2026-W51-ACT1.md", "2026-W51-PS.md"] }],
+    eurusd: [],
+  });
 });
