@@ -2,8 +2,49 @@
 
 import type { TarjetaApp } from "../models/fuente.js";
 import type { SemanaCargada } from "../controllers/eurusdController.js";
-import { esUrlSegura, formatearGenerado } from "../services/formato.js";
+import { calcularEventos } from "../services/eventosPendientes.js";
+import { acortar, esUrlSegura, formatearEvento, formatearGenerado } from "../services/formato.js";
 import { el } from "./dom.js";
+
+/** Eventos del calendario crítico: los pendientes de actualizar y los próximos. Se calcula con la hora actual. */
+function eventosDeLaSemana(semana: SemanaCargada, ahora: Date): HTMLElement {
+  const informe = semana.plan?.informe ?? null;
+  const generados = [informe?.generado ?? "", ...semana.actualizaciones.map((a) => a.informe.generado)];
+  const resultado = calcularEventos(informe, generados, semana.semana, ahora);
+
+  if (resultado.tipo === "no-disponible") {
+    return el("p", "card-nota", "Calendario de eventos no disponible.");
+  }
+  if (resultado.tipo === "sin-eventos") {
+    return el("p", "card-nota", "Sin eventos críticos esta semana.");
+  }
+
+  const pendientes = resultado.eventos.filter((e) => e.estado === "pendiente");
+  const proximos = resultado.eventos.filter((e) => e.estado === "proximo").slice(0, 3);
+  if (pendientes.length === 0 && proximos.length === 0) {
+    return el("p", "card-nota", "Sin eventos pendientes de actualizar.");
+  }
+
+  const linea = (clase: string, etiqueta: string, nombre: string, cuando: Date): HTMLElement =>
+    el(
+      "li",
+      `evento ${clase}`,
+      el("span", "evento-etiqueta", etiqueta),
+      el("span", "evento-nombre", acortar(nombre, 48)),
+      el("span", "evento-hora", formatearEvento(cuando)),
+    );
+
+  return el(
+    "div",
+    "eventos",
+    el(
+      "ul",
+      "eventos-lista",
+      ...pendientes.map((e) => linea("evento-pendiente", "Pendiente de actualizar", e.evento, e.cuando)),
+      ...proximos.map((e) => linea("evento-proximo", "Próximo", e.evento, e.cuando)),
+    ),
+  );
+}
 
 function resumenEurusd(semana: SemanaCargada | null | "error"): HTMLElement {
   if (semana === "error") {
@@ -30,6 +71,7 @@ function resumenEurusd(semana: SemanaCargada | null | "error"): HTMLElement {
       estado?.sl ? el("span", "chip", `SL ${estado.sl}`) : null,
     ),
     el("p", "card-nota", `Generado ${formatearGenerado(informe.generado)} · ${actualizaciones}`),
+    eventosDeLaSemana(semana, new Date()),
   );
 }
 
