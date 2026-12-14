@@ -30,6 +30,9 @@ export const config = {
       destino: "https://rberral.github.io/semaforos-macro/",
       estado: "activo",
       textoEnlace: "Abrir la web de semáforos →",
+      nota:
+        "Funcionamiento: los datos se actualizan solos de lunes a viernes, hacia las 22:30 UTC (23:30 en España en invierno, 00:30 en verano), tras el cierre de EE. UU. " +
+        "Las cifras mensuales (ISM, empleo, OCDE) cambian una vez al mes. El valor de FactSet (semáforo 10) se introduce a mano.",
     },
     {
       id: "trading",
