@@ -97,7 +97,9 @@ function tarjeta(t: TarjetaApp, cuerpoExtra: HTMLElement | null): HTMLElement {
   if (t.tipo === "externa") {
     // Un destino externo que no sea http(s) se descarta: la tarjeta queda sin enlace.
     if (!esUrlSegura(t.destino)) return el("div", "card card-inactiva", ...contenido);
-    enlace.rel = "noopener";
+    // Los proyectos externos se abren en una pestaña nueva.
+    enlace.target = "_blank";
+    enlace.rel = "noopener noreferrer";
   }
   enlace.href = t.destino;
   return enlace;
