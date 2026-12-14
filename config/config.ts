@@ -16,6 +16,9 @@ export const config = {
       destino: "#/eurusd",
       estado: "activo",
       textoEnlace: "Ver el plan de la semana →",
+      nota:
+        "Funcionamiento: cada domingo a las 18:00 (hora de Madrid) el agente genera el plan de la semana siguiente y lo publica aquí de forma automática. " +
+        "Las actualizaciones no son automáticas: se lanzan a mano tras los eventos que aparecen como «Pendiente de actualizar».",
     },
     {
       id: "semaforos",

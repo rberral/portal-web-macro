@@ -87,6 +87,7 @@ function tarjeta(t: TarjetaApp, cuerpoExtra: HTMLElement | null): HTMLElement {
     cabecera,
     el("p", "card-descripcion", t.descripcion),
     cuerpoExtra,
+    t.nota ? el("p", "card-ayuda", t.nota) : null,
     activa && !cuerpoExtra ? el("p", "card-enlace", t.textoEnlace) : null,
   ];
 
