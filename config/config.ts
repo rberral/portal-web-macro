@@ -18,8 +18,8 @@ export const config = {
       estado: "activo",
       textoEnlace: "Ver el plan de la semana →",
       nota:
-        "Funcionamiento: cada domingo a las 18:00 (hora de Madrid) el agente genera el plan de la semana siguiente y lo publica aquí de forma automática. " +
-        "Las actualizaciones no son automáticas: se lanzan a mano tras los eventos que aparecen como «Pendiente de actualizar».",
+        "Funcionamiento: el plan semanal es automático: cada domingo a las 18:00 (hora de Madrid) el agente genera el plan de la semana siguiente y lo publica aquí. " +
+        "Las actualizaciones del plan son MANUALES: no se publican solas, hay que lanzarlas a mano tras los eventos que aparecen como «Pendiente de actualizar».",
     },
     {
       id: "semaforos",
